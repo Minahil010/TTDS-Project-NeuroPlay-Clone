@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NeuroPlay: a neural network playground</title>
+  <meta name="description" content="Train a small neural network in your browser and watch it learn, layer by layer.">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="hero">
+    <div class="hero-inner">
+      <div class="brand"><span class="logo" aria-hidden="true"></span>NeuroPlay</div>
+      <p class="tagline">Tinker with a neural network in your browser and watch it learn. Nothing to install, and no data leaves the page.</p>
+    </div>
+  </header>
+
+  <section class="toolbar" aria-label="Training controls">
+    <div class="toolbar-inner">
+      <div class="playback">
+        <button id="reset-button" class="round" title="Reset the network (R)" aria-label="Reset">&#x21BA;</button>
+        <button id="play-pause-button" class="round main" title="Run / pause (space)" aria-label="Run or pause">
+          <span class="icon-play">&#x25B6;</span><span class="icon-pause">&#x275A;&#x275A;</span>
+        </button>
+        <button id="next-step-button" class="round" title="Train one epoch (S)" aria-label="Step one epoch">&#x23ED;</button>
+      </div>
+      <div class="control"><span class="label">Epoch</span><span id="iter-number" class="value epoch">000,000</span></div>
+      <div class="control"><label class="label" for="learningRate">Learning rate</label><select id="learningRate"></select></div>
+      <div class="control"><label class="label" for="activation">Activation</label>
+        <select id="activation">
+          <option value="relu">ReLU</option><option value="tanh">Tanh</option>
+          <option value="sigmoid">Sigmoid</option><option value="linear">Linear</option>
+        </select></div>
+      <div class="control"><label class="label" for="regularization">Regularization</label>
+        <select id="regularization"><option value="none">None</option><option value="L1">L1</option><option value="L2">L2</option></select></div>
+      <div class="control"><label class="label" for="regularizationRate">Regularization rate</label><select id="regularizationRate"></select></div>
+      <div class="control"><label class="label" for="problem">Problem type</label>
+        <select id="problem"><option value="classification">Classification</option><option value="regression">Regression</option></select></div>
+    </div>
+  </section>
+
+  <main id="main">
+    <svg id="links" aria-hidden="true"></svg>
+
+    <section class="column data-col">
+      <h2>Data</h2>
+      <p class="hint">Which dataset do you want to use?</p>
+      <div id="datasets" class="dataset-grid"></div>
+      <div class="slider">
+        <label for="percTrain">Ratio of training to test data: <b id="percTrain-value"></b>%</label>
+        <input type="range" id="percTrain" min="10" max="90" step="10">
+      </div>
+      <div class="slider">
+        <label for="noise">Noise: <b id="noise-value"></b></label>
+        <input type="range" id="noise" min="0" max="50" step="5">
+      </div>
+      <div class="slider">
+        <label for="batchSize">Batch size: <b id="batchSize-value"></b></label>
+        <input type="range" id="batchSize" min="1" max="30" step="1">
+      </div>
+      <button id="regenerate" class="text-button">&#x21BB; Regenerate data</button>
+    </section>
+
+    <section class="column features-col">
+      <h2>Features</h2>
+      <p class="hint">Which properties do you want to feed in? Click to toggle.</p>
+      <div id="features"></div>
+    </section>
+
+    <section class="column hidden-col">
+      <div class="layers-header">
+        <button id="add-layer" class="round tiny" title="Add a hidden layer" aria-label="Add a hidden layer">+</button>
+        <button id="remove-layer" class="round tiny" title="Remove a hidden layer" aria-label="Remove a hidden layer">&minus;</button>
+        <h2><span id="num-layers"></span> <span id="layers-label">hidden layers</span></h2>
+      </div>
+      <div id="hidden-layers"></div>
+      <p id="link-info" class="hint center"></p>
+    </section>
+
+    <section class="column output-col">
+      <h2>Output</h2>
+      <div class="metrics">
+        <div><span class="label">Test loss</span><b id="loss-test">-</b></div>
+        <div><span class="label">Training loss</span><b id="loss-train">-</b></div>
+        <div id="acc-box"><span class="label">Test accuracy</span><b id="acc-test">-</b></div>
+      </div>
+      <canvas id="linechart" width="320" height="70" aria-label="Loss over time"></canvas>
+      <div class="chart-legend"><span class="sw test"></span>test <span class="sw train"></span>training</div>
+      <div class="heatmap-wrap">
+        <canvas id="heatmap" width="320" height="320" aria-label="Decision boundary"></canvas>
+        <div id="heatmap-caption" class="hint center"></div>
+      </div>
+      <div class="color-legend">
+        <span>-1</span><div class="gradient"></div><span>1</span>
+      </div>
+      <p class="hint">Orange and blue show the network's prediction for every point of the plane. Dots are the data.</p>
+      <label class="check"><input type="checkbox" id="showTestData"> Show test data</label>
+      <label class="check"><input type="checkbox" id="discretize"> Discretize output</label>
+    </section>
+  </main>
+
+  <section class="learn">
+    <div class="learn-inner">
+      <h2>What am I looking at?</h2>
+      <p>This is a real neural network, trained live in your browser. Each blue or orange dot is one example. The network's job is to predict the colour of a dot from its position. The large square on the right shows what the network currently predicts for every point of the plane, so you can watch the decision boundary form as it trains.</p>
+
+      <div class="cards">
+        <div class="card"><h3>Data</h3><p>Four classification datasets and two regression datasets. <b>Noise</b> blurs the boundary between classes; the <b>training/test ratio</b> decides how many points the network learns from and how many are held back to measure how well it generalises.</p></div>
+        <div class="card"><h3>Features</h3><p>Inputs fed to the network. Beyond the raw coordinates X&#x2081; and X&#x2082;, engineered features such as X&#x2081;&sup2; make some problems easy: with X&#x2081;&sup2; and X&#x2082;&sup2; the circle becomes solvable without any hidden layer. This is feature engineering, made visible.</p></div>
+        <div class="card"><h3>Hidden layers</h3><p>Each small square is one neuron, drawn as its output over the whole plane. Early neurons draw simple lines; later neurons combine them into curves. Line thickness is the size of a weight; blue weights are positive, orange negative. Hover over a neuron to show it in the large output view.</p></div>
+        <div class="card"><h3>Training</h3><p>One <b>epoch</b> shows every training point once. Weights are updated after each <b>batch</b> by gradient descent, with step size set by the <b>learning rate</b>. Too high and the loss jumps around; too low and nothing seems to happen.</p></div>
+        <div class="card"><h3>Overfitting</h3><p>Watch both loss curves. If training loss keeps falling while test loss rises, the network is memorising noise. Try the spiral with high noise, a small training ratio and a big network, then add <b>L2</b> or <b>L1</b> regularisation. L1 removes weak links completely; the count appears under the network.</p></div>
+        <div class="card"><h3>Activation</h3><p>The non-linearity each neuron applies. Without one (Linear), any number of layers still draws only a straight line. Tanh and Sigmoid are smooth S-curves; ReLU is fast and makes piecewise-linear shapes.</p></div>
+      </div>
+
+      <h3>Things to try</h3>
+      <ol class="tries">
+        <li><a href="#dataset=xor&networkShape=&features=x,y">XOR with no hidden layer</a>: the loss never drops. Then add one hidden layer.</li>
+        <li><a href="#dataset=circle&networkShape=&features=xSquared,ySquared">Circle with squared features</a> and no hidden layer: solved almost instantly.</li>
+        <li><a href="#dataset=spiral&networkShape=8,8,6&features=x,y,sinX,sinY&learningRate=0.01">Spiral with three layers and sine features</a>: the hardest built-in problem.</li>
+        <li><a href="#dataset=spiral&noise=50&percTrain=10&networkShape=8,8,8,8&features=x,y,xSquared,ySquared,xTimesY,sinX,sinY">Overfitting on purpose</a>: then try L2 regularisation at 0.03.</li>
+      </ol>
+      <p class="hint">Every setting is stored in the page address, so you can bookmark or share any experiment.</p>
+    </div>
+  </section>
+
+  <footer>
+    <p>NeuroPlay is an independent, from-scratch re-implementation of the ideas in <a href="https://playground.tensorflow.org" target="_blank" rel="noopener">TensorFlow Playground</a> (D. Smilkov and S. Carter), built for an MS Data Science course. It is not affiliated with Google or TensorFlow.</p>
+  </footer>
+
+  <script src="js/datasets.js"></script>
+  <script src="js/nn.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

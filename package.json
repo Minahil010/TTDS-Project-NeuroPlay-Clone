@@ -1,0 +1,11 @@
+{
+  "name": "neuroplay",
+  "version": "1.0.0",
+  "description": "A from-scratch neural network playground (TensorFlow Playground clone) for an MS Data Science course",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "start": "python -m http.server 8000"
+  },
+  "license": "MIT"
+}
